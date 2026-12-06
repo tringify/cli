@@ -108,13 +108,16 @@ func (a *app) storeCreate(ctx context.Context, args []string) error {
 	subdomain := fs.String("subdomain", "", "store address, SUB.mytringify.com (default: from the name)")
 	country := fs.String("country", "", "store country, for example IN or GB (required)")
 	currency := fs.String("currency", "", "store currency, for example INR (required)")
-	timezone := fs.String("timezone", localTimezone(), "store time zone, for example Asia/Kolkata")
+	timezone := fs.String("timezone", "", "store time zone, for example Asia/Kolkata (default: this computer's time zone)")
 	billing := fs.String("billing-currency", "", "organization billing currency (default: the only one offered)")
 	if _, err := parse(fs, args); err != nil {
 		return err
 	}
 	if strings.TrimSpace(*name) == "" || *country == "" || *currency == "" {
 		return errors.New("--name, --country and --currency are required")
+	}
+	if *timezone == "" {
+		*timezone = localTimezone()
 	}
 	if *timezone == "" {
 		return errors.New("--timezone is required, for example Asia/Kolkata")
