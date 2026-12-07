@@ -27,6 +27,10 @@ func (a *app) appCommand(ctx context.Context, args []string) error {
 		return a.appCreate(ctx, args[1:])
 	case "categories":
 		return a.appCategories(ctx, args[1:])
+	case "languages":
+		return a.appLanguages(ctx, args[1:])
+	case "scopes":
+		return a.appScopes(ctx, args[1:])
 	case "init":
 		return a.appInit(ctx, args[1:])
 	case "config":
