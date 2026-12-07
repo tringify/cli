@@ -168,23 +168,27 @@ func (l *stringList) Set(v string) error { *l = append(*l, v); return nil }
 // appCreate creates an app. Its client secret is issued once, in this
 // command's output; nothing can read it again later.
 func (a *app) appCreate(ctx context.Context, args []string) error {
-	fs := newFlags("app create --name NAME [--handle HANDLE] --type standard|sales_channel --distribution private|marketplace [--category ID --subcategory ID] [--json]",
-		"Create an app in your organization. Its handle, the unique name in its App Store address and its project directory, is made from the name unless you choose one with --handle; it cannot change later. Sales channel apps need a category and subcategory (list them with `tringify app categories`); the subcategory sets the channel type. Run `tringify app init --app ID` next to start a project for it.")
+	fs := newFlags("app create --name NAME [--handle HANDLE] --type standard|sales_channel --distribution private|marketplace [--subcategory ID] [--json]",
+		"Create an app in your organization. Its handle, the unique name in its App Store address and its project directory, is made from the name unless you choose one with --handle; it cannot change later. A sales channel app needs a subcategory, which sets its channel type (list them with `tringify app categories --type sales_channel`); its category follows from the subcategory. Run `tringify app init --app ID` next to start a project for it.")
 	name := fs.String("name", "", "app name")
 	handle := fs.String("handle", "", "the app's handle: lowercase letters, numbers and hyphens (default: made from the name)")
 	appType := fs.String("type", "", "standard or sales_channel")
 	distribution := fs.String("distribution", "", "private (install links) or marketplace (App Store listing)")
-	category := fs.String("category", "", "category ID (see `tringify app categories`)")
-	subcategory := fs.String("subcategory", "", "subcategory ID (see `tringify app categories`)")
+	subcategory := fs.String("subcategory", "", "subcategory ID, which sets a sales channel's channel type (see `tringify app categories`)")
 	asJSON := fs.Bool("json", false, "print the result as JSON, for scripts and piping into a secret store")
 	if _, err := parse(fs, args); err != nil {
 		return err
 	}
 	body := map[string]any{"name": *name, "app_type": *appType, "distribution": *distribution}
-	for key, value := range map[string]string{"slug": *handle, "category_id": *category, "subcategory_id": *subcategory} {
-		if value != "" {
-			body[key] = value
+	if *handle != "" {
+		body["slug"] = *handle
+	}
+	if *subcategory != "" {
+		category, err := a.subcategoryCategory(ctx, *subcategory)
+		if err != nil {
+			return err
 		}
+		body["category_id"], body["subcategory_id"] = category, *subcategory
 	}
 	api, _, err := a.devAPI()
 	if err != nil {
