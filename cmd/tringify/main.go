@@ -105,6 +105,8 @@ func (a *app) run(ctx context.Context, args []string) error {
 		return a.store(ctx, args[1:])
 	case "app":
 		return a.appCommand(ctx, args[1:])
+	case "oauth-app":
+		return a.oauthAppCommand(ctx, args[1:])
 	case "support":
 		return a.support(ctx, args[1:])
 	case "commands":

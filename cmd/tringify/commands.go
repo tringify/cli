@@ -88,6 +88,18 @@ var commandGroups = []commandGroup{
 		{"app retire", "Check whether the app can be retired, then confirm in the Developer Portal"},
 		{"app delete", "Check whether the app can be deleted (never used only), then confirm in the Developer Portal"},
 	}},
+	{Title: "OAuth Apps (Sign in with Tringify)", Commands: []commandEntry{
+		{"oauth-app list", "List your organization's OAuth apps"},
+		{"oauth-app show", "Show an OAuth app's status, client ID, redirect URIs and issuer"},
+		{"oauth-app create", "Create an OAuth app; its client secret is shown once"},
+		{"oauth-app rename", "Change the name people see when they sign in"},
+		{"oauth-app redirect-uris", "List, add or remove redirect URIs"},
+		{"oauth-app activate", "Let people sign in with the OAuth app"},
+		{"oauth-app disable", "Stop new sign-ins at once"},
+		{"oauth-app secret rotate", "Issue a new client secret; the previous one keeps working for 72 hours"},
+		{"oauth-app secret finish-rotation", "Stop accepting the previous client secret now"},
+		{"oauth-app delete", "Delete an OAuth app; it leaves everyone's Connected Apps"},
+	}},
 	{Title: "Merchant support", Commands: []commandEntry{
 		{"support cases list", "List support cases from merchants who use your apps and themes"},
 		{"support cases get", "Show a case with its messages and what the merchant shared"},
