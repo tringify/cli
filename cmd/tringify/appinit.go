@@ -101,7 +101,7 @@ Next:
 
 Before running it, put two secrets in .dev.vars:
   TRINGIFY_CLIENT_SECRET   printed once by `+"`tringify app create`"+`; for a new one run `+"`tringify app secret rotate`"+`
-  TRINGIFY_WEBHOOK_SECRET  run `+"`tringify app webhook rotate-key`"+` (or Developer Portal: Apps > %s > Webhooks > Signing Key)
+  TRINGIFY_WEBHOOK_SECRET  run `+"`tringify app webhook rotate-key`"+` (or Developer Portal: Apps > %s > General > Authentication)
 Both are shown only once; keep them out of version control.
 
 %s holds the app's configuration and blocks/ its app block sources.
@@ -271,7 +271,7 @@ func writeStarterSettings(dest, appID, clientID, slug string, config []byte) (bo
 	vars := "# Local secrets for `npm run dev`. Never commit this file.\n" +
 		"# Client secret: printed once by `tringify app create`; for a new one run `tringify app secret rotate`.\n" +
 		"TRINGIFY_CLIENT_SECRET=\n" +
-		"# Webhook signing secret: Developer Portal > Apps > your app > Webhooks > Signing Key.\n" +
+		"# Webhook signing secret: Developer Portal > Apps > your app > General > Authentication.\n" +
 		"TRINGIFY_WEBHOOK_SECRET=\n" +
 		"# Encrypts stored access tokens. Use a different key in production.\n" +
 		"TOKEN_ENCRYPTION_KEY=" + base64.StdEncoding.EncodeToString(key) + "\n"
