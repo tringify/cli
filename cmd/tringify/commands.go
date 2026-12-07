@@ -56,6 +56,8 @@ var commandGroups = []commandGroup{
 		{"app list", "List your organization's apps"},
 		{"app create", "Create an app (choose its handle with --handle)"},
 		{"app categories", "List the subcategory IDs for app create and app listing update"},
+		{"app scopes", "List the Store API permissions for store_scopes in tringify.app.json"},
+		{"app languages", "List the Store Admin languages for supported_languages in tringify.app.json"},
 		{"app init", "Create a project for an app from the app starter"},
 		{"app config pull", "Write the app's configuration to tringify.app.json"},
 		{"app config push", "Replace the app's draft configuration with tringify.app.json"},
