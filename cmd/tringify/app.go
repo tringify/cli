@@ -176,13 +176,12 @@ func (a *app) appCreate(ctx context.Context, args []string) error {
 	distribution := fs.String("distribution", "", "private (install links) or marketplace (App Store listing)")
 	category := fs.String("category", "", "category ID (see `tringify app categories`)")
 	subcategory := fs.String("subcategory", "", "subcategory ID (see `tringify app categories`)")
-	description := fs.String("description", "", "short description")
 	asJSON := fs.Bool("json", false, "print the result as JSON, for scripts and piping into a secret store")
 	if _, err := parse(fs, args); err != nil {
 		return err
 	}
 	body := map[string]any{"name": *name, "app_type": *appType, "distribution": *distribution}
-	for key, value := range map[string]string{"slug": *handle, "category_id": *category, "subcategory_id": *subcategory, "description": *description} {
+	for key, value := range map[string]string{"slug": *handle, "category_id": *category, "subcategory_id": *subcategory} {
 		if value != "" {
 			body[key] = value
 		}
