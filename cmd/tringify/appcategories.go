@@ -16,7 +16,7 @@ import (
 // list is public, so this works without signing in.
 func (a *app) appCategories(ctx context.Context, args []string) error {
 	fs := newFlags("app categories [--type standard|sales_channel] [--json]",
-		"List the category and subcategory IDs to pass to `tringify app create`. A sales channel app's subcategory sets its channel type.")
+		"List the subcategory IDs to pass to `tringify app create` and `tringify app listing update`, by category. A sales channel app's subcategory sets its channel type.")
 	appType := fs.String("type", "", "only subcategories for this app type: standard or sales_channel")
 	asJSON := fs.Bool("json", false, "print the result as JSON")
 	if _, err := parse(fs, args); err != nil {
@@ -80,7 +80,7 @@ func (a *app) appCategories(ctx context.Context, args []string) error {
 		if i > 0 {
 			a.printf("\n")
 		}
-		a.printf("%s  (--category %s)\n", c.Name, c.ID)
+		a.printf("%s\n", c.Name)
 		for _, s := range c.Subcategories {
 			line := fmt.Sprintf("  %-28s --subcategory %s  [%s", s.Name, s.ID, s.AppType)
 			if s.ChannelType != "" {
@@ -90,4 +90,26 @@ func (a *app) appCategories(ctx context.Context, args []string) error {
 		}
 	}
 	return nil
+}
+
+// subcategoryCategory is the category a subcategory belongs to, read from
+// the same public list: `app create` and `app listing update` take only the
+// subcategory, as the Developer Portal does.
+func (a *app) subcategoryCategory(ctx context.Context, subcategoryID string) (string, error) {
+	var data struct {
+		Subcategories []struct {
+			ID                string `json:"id"`
+			CategoryID        string `json:"category_id"`
+			ChannelIsInternal bool   `json:"channel_is_internal,omitempty"`
+		} `json:"subcategories"`
+	}
+	if err := devapi.Public(a.devAPIBase, version).Do(ctx, http.MethodGet, "/apps/categories", nil, &data); err != nil {
+		return "", err
+	}
+	for _, s := range data.Subcategories {
+		if s.ID == subcategoryID && !s.ChannelIsInternal {
+			return s.CategoryID, nil
+		}
+	}
+	return "", fmt.Errorf("unknown subcategory %q: `tringify app categories` lists them", subcategoryID)
 }
