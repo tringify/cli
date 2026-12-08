@@ -177,7 +177,7 @@ func (s *Source) exchange(ctx context.Context) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	endpoint := strings.TrimRight(s.DevAPIBase, "/") + "/api/v1/trusted-publishing/token"
+	endpoint := strings.TrimRight(s.DevAPIBase, "/") + "/trusted-publishing/token"
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, bytes.NewReader(payload))
 	if err != nil {
 		return "", err

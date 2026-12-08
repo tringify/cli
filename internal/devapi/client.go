@@ -16,6 +16,12 @@ import (
 	"github.com/tringify/cli/internal/mcp"
 )
 
+// APIVersion is the Developer API version this CLI calls; Prefix is its path.
+const (
+	APIVersion = "2026-12"
+	Prefix     = "/api/" + APIVersion
+)
+
 // Client calls the Developer API for one organization.
 type Client struct {
 	Base           string
@@ -110,7 +116,7 @@ func (c *Client) DoWithHeaders(ctx context.Context, method, path string, body an
 // refreshed token on 401, and hands a successful (2xx) response to read.
 func (c *Client) send(ctx context.Context, method, path string, payload []byte, accept string, headers map[string]string, read func(*http.Response) error) error {
 	for attempt := 0; attempt < 2; attempt++ {
-		req, err := http.NewRequestWithContext(ctx, method, c.Base+"/api/v1"+path, bytes.NewReader(payload))
+		req, err := http.NewRequestWithContext(ctx, method, c.Base+Prefix+path, bytes.NewReader(payload))
 		if err != nil {
 			return err
 		}
