@@ -113,3 +113,40 @@ func (a *app) subcategoryCategory(ctx context.Context, subcategoryID string) (st
 	}
 	return "", fmt.Errorf("unknown subcategory %q: `tringify app categories` lists them", subcategoryID)
 }
+
+func (a *app) appAPIVersions(ctx context.Context, args []string) error {
+	fs := newFlags("app api-versions [--json]",
+		"List the platform API versions available for  in tringify.app.json.")
+	asJSON := fs.Bool("json", false, "print the result as JSON")
+	if _, err := parse(fs, args); err != nil {
+		return err
+	}
+	api := devapi.Public(a.devAPIBase, version)
+	type apiVersion struct {
+		Version    string 
+		Status     string 
+		SunsetDate string 
+	}
+	var data struct {
+		Versions []apiVersion 
+		Latest   string       
+	}
+	if err := api.Do(ctx, http.MethodGet, "/api-versions", nil, &data); err != nil {
+		return err
+	}
+	if *asJSON {
+		return json.NewEncoder(a.stdout).Encode(data)
+	}
+	for _, v := range data.Versions {
+		tag := v.Status
+		if v.Version == data.Latest {
+			tag = tag + ", latest"
+		}
+		if v.SunsetDate != "" {
+			tag = tag + ", sunsets " + v.SunsetDate
+		}
+		a.printf("%-12s %s
+", v.Version, tag)
+	}
+	return nil
+}

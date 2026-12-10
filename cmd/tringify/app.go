@@ -31,6 +31,8 @@ func (a *app) appCommand(ctx context.Context, args []string) error {
 		return a.appLanguages(ctx, args[1:])
 	case "scopes":
 		return a.appScopes(ctx, args[1:])
+	case "api-versions":
+		return a.appAPIVersions(ctx, args[1:])
 	case "init":
 		return a.appInit(ctx, args[1:])
 	case "config":
