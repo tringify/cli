@@ -118,7 +118,7 @@ func (a *app) appEvents(ctx context.Context, args []string) error {
 				notes = append(notes, "needs "+o.Capability)
 			}
 			if o.Purpose != "" {
-				notes = append(notes, "needs a "+o.Purpose+" event")
+				notes = append(notes, "needs an event with the "+o.Purpose+" purpose")
 			}
 			if o.Default {
 				notes = append(notes, "default")
@@ -127,7 +127,7 @@ func (a *app) appEvents(ctx context.Context, args []string) error {
 			if len(notes) > 0 {
 				suffix = " (" + strings.Join(notes, ", ") + ")"
 			}
-			a.printf("  %-18s %s%s\n", o.ID, o.Label, suffix)
+			a.printf("  %-26s %s%s\n", o.ID, o.Label, suffix)
 		}
 	}
 	section("Consent purposes (consent_purposes)", reg.ConsentPurposes)
