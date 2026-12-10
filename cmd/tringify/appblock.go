@@ -90,7 +90,7 @@ func (a *app) appBlockCheck(ctx context.Context, args []string) error {
 }
 
 func (a *app) appBlockContext(ctx context.Context, args []string) error {
-	fs := newFlags("app block context [--page product] [--theme DIR] [--entity HANDLE]", "Print the sample data each of the app's blocks receives on a page: the page's sample data cut to the ctx_needs roots the block declares. A template block may read shop, routes, product and collection; a hosted_surface block may also read cart. Uses the built-in sample catalog, or a theme's demo content with --theme.")
+	fs := newFlags("app block context [--page product] [--theme DIR] [--entity HANDLE]", "Print the sample data each of the app's blocks receives on a page: the page's sample data cut to the ctx_needs roots the block declares. A template or partner_script block may read shop, routes, product and collection (a template block on the account page may also read app_customer); a hosted_surface block may read cart instead of app_customer. Uses the built-in sample catalog, or a theme's demo content with --theme.")
 	file := fs.String("file", appconfig.FileName, "configuration file")
 	page := fs.String("page", "product", "page type: product, collection, cart, page, account, blog or home")
 	themeDir := fs.String("theme", "", "theme directory whose demo content to use (default: the built-in sample catalog)")
