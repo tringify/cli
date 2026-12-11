@@ -166,6 +166,42 @@ tringify app block preview --theme ../my-theme --page collection
 
 `app config push` and `app release` run the check first and stop if it finds a problem.
 
+### Popup settings
+
+A popup embed (`kind` `surface`) can give merchants settings and content blocks, edited under App embeds in the theme editor and saved with the theme. Its schema lives in its own file, named by `source_file`, and has no markup: your surface receives the merchant's values as `init.embed_settings`.
+
+```json
+"storefront_embeds": [
+  {
+    "key": "welcome-popup",
+    "name": "Welcome popup",
+    "kind": "surface",
+    "surface": "global_overlay",
+    "surface_key": "welcome",
+    "consent_category": "essential",
+    "campaigns_owner": "merchant",
+    "source_file": "embeds/welcome-popup.vasc"
+  }
+]
+```
+
+```
+{% schema %}
+{
+  "name": "Welcome popup",
+  "kind": "embed",
+  "settings": [
+    {"id": "heading", "type": "text", "default": "10% off your first order", "editor": {"label": "Heading"}}
+  ],
+  "blocks": {"max": 5, "types": [
+    {"type": "perk", "editor": {"label": "Perk"}, "settings": [{"id": "text", "type": "text", "editor": {"label": "Text"}}]}
+  ]}
+}
+{% endschema %}
+```
+
+Settings take the types `text`, `textarea`, `select`, `checkbox`, `color`, `number`, `range` and `url`, each with an `editor.label`. With `campaigns_owner` `merchant` the merchant sets when the popup opens in the theme editor, and your app's campaigns call is refused; without it your app sets them.
+
 ## Publish from GitHub Actions
 
 Themes and apps can be published from a GitHub Actions workflow with **trusted publishing**, the way PyPI and npm do it: no token or secret is stored in the repository. You say once, in the Developer Portal, which GitHub workflow may publish a theme listing or app; each run then proves who it is with the OIDC ID token GitHub gives the job, and the CLI exchanges it for a publishing token that lasts 15 minutes, can only publish that one listing or app, and is kept in memory only (never in a keychain or file, never printed).
@@ -304,7 +340,7 @@ How it works and what to know:
 | `app events [--event TYPE] [--json]` | Lists what `server_events` in `tringify.app.json` can declare: the event types with their payload fields, consent purposes, page context (`context_fields`), extra identifiers (`envelope_fields`, with the transports each reaches) and traffic surfaces. `--event` describes one events payload fields. Read from the same registry as the Developer Portals Event Delivery page. |
 | `app languages [--json]` | Lists the Store Admin languages an embedded app can support, the values of `supported_languages` in `tringify.app.json`; English is always supported. Needs no sign-in. |
 | `app init --app ID [DIR]` | Creates a project from [app-starter](https://github.com/tringify/app-starter) in a new directory (default: the app's handle), writes the app's configuration to `tringify.app.json` and its block sources to `blocks/`, adds an example template block (`blocks/instalments.vasc`: the price split into payments, with the number of payments as a merchant setting), sets the app and client IDs, adds a release workflow (`.github/workflows/release.yml`, see [Publish from GitHub Actions](#publish-from-github-actions)), and creates `.dev.vars` for local development. Add the client secret from `app create` and the signing secret from `app webhook rotate-key` to it. |
-| `app config pull [--app ID] [--file PATH] [--yes]` | Writes the app's draft configuration to `tringify.app.json` and each block's source to `blocks/<key>.vasc`. If the files exist and differ, shows the differences and asks first. Lists `.vasc` files in `blocks/` that no block uses any more, and leaves them in place. |
+| `app config pull [--app ID] [--file PATH] [--yes]` | Writes the app's draft configuration to `tringify.app.json`, each block's source to `blocks/<key>.vasc` and each popup's schema to `embeds/<key>.vasc`. If the files exist and differ, shows the differences and asks first. Lists `.vasc` files in `blocks/` that no block uses any more, and leaves them in place. |
 | `app config check [--file PATH] [--oidc]` | Checks the app blocks, then has the Developer API check the file and the block sources it names exactly as a push would, without changing the draft. Prints each problem with the field it concerns, such as `server_events.attribution.cookies`. |
 | `app config push [--file PATH] [--yes] [--oidc]` | Runs `app config check` and pushes nothing if it finds a problem, then shows the fields that differ from the draft and, once you confirm (`--yes` skips the question), replaces the draft with the file and the block sources it names. Unknown fields are refused. The saved values are written back to the files when the platform normalizes them, for example sorting scopes. |
 | `app block check [--file PATH]` | Checks the app's blocks with the rules the platform applies when the configuration is pushed, and prints each problem as `FILE:LINE: message`. |
