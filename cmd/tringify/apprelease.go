@@ -258,8 +258,14 @@ func (a *app) sendPrivateUpdate(ctx context.Context, api *devapi.Client, appID s
 	for {
 		var sent privateUpdateSent
 		err := api.Do(ctx, http.MethodPost, path, map[string]any{"snapshot_sha256": preview.SnapshotSHA256, "cursor": cursor, "release_notes": notes}, &sent)
+		// Each region answers for its own stores: name it, so one region's
+		// "nothing to do" never reads as the whole release.
 		for _, r := range sent.Regions {
-			a.println(r.Message)
+			if r.Name != "" {
+				a.println(r.Name + ": " + r.Message)
+			} else {
+				a.println(r.Message)
+			}
 			if r.Status == "failed" {
 				failed++
 			}
