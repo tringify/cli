@@ -37,7 +37,7 @@ const FrameCSP = "default-src 'none'; script-src 'self' 'unsafe-inline'; style-s
 	"connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'; " +
 	"frame-src 'none'; sandbox allow-scripts"
 
-const studioCSP = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; frame-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
+const studioCSP = "default-src 'self'; img-src 'self' data:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; frame-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
 
 var pageBridge = []byte("<script>parent.postMessage({type:'tringify-preview-page',path:location.pathname},'*')</script>")
 
