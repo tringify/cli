@@ -166,6 +166,19 @@ tringify app block preview --theme ../my-theme --page collection
 
 `app config push` and `app release` run the check first and stop if it finds a problem.
 
+### Block strings
+
+A `hosted_surface` block's frame shows shoppers your words: buttons, labels, hints. Keep them in language files beside the block, one per language, in `blocks/<key>/locales/<lang>.json`: a flat object of dotted keys and plain-text values, with `{placeholders}` your code fills in.
+
+```json
+{
+  "upload.button": "Upload a photo",
+  "sheet.count": "{count} stickers per sheet"
+}
+```
+
+`en.json` is the source and is required once a block has strings. Ship any other languages you like (`fr.json`, `pt-BR.json`); Tringify machine translates the store languages you leave out, and merchants can change any string in Translations. Your frame receives the block's strings in the shopper's language as `init.strings`, with `init.dir` (`ltr` or `rtl`); `surface.t("upload.button", "Upload a photo")` reads one, falling back to the text you give. Every key starts in English, other languages keep the English placeholders, and HTML is refused; `app config push` and `app release` carry the files, and `app config pull` writes them back out.
+
 ### Popup settings
 
 A popup embed (`kind` `surface`) can give merchants settings and content blocks, edited under App embeds in the theme editor and saved with the theme. Its schema lives in its own file, named by `source_file`, and has no markup: your surface receives the merchant's values as `init.embed_settings`.
@@ -340,7 +353,7 @@ How it works and what to know:
 | `app events [--event TYPE] [--json]` | Lists what `server_events` in `tringify.app.json` can declare: the event types with their payload fields, consent purposes, page context (`context_fields`), extra identifiers (`envelope_fields`, with the transports each reaches) and traffic surfaces. `--event` describes one events payload fields. Read from the same registry as the Developer Portals Event Delivery page. |
 | `app languages [--json]` | Lists the Store Admin languages an embedded app can support, the values of `supported_languages` in `tringify.app.json`; English is always supported. Needs no sign-in. |
 | `app init --app ID [DIR]` | Creates a project from [app-starter](https://github.com/tringify/app-starter) in a new directory (default: the app's handle), writes the app's configuration to `tringify.app.json` and its block sources to `blocks/`, adds an example template block (`blocks/instalments.vasc`: the price split into payments, with the number of payments as a merchant setting), sets the app and client IDs, adds a release workflow (`.github/workflows/release.yml`, see [Publish from GitHub Actions](#publish-from-github-actions)), and creates `.dev.vars` for local development. Add the client secret from `app create` and the signing secret from `app webhook rotate-key` to it. |
-| `app config pull [--app ID] [--file PATH] [--yes]` | Writes the app's draft configuration to `tringify.app.json`, each block's source to `blocks/<key>.vasc` and each popup's schema to `embeds/<key>.vasc`. If the files exist and differ, shows the differences and asks first. Lists `.vasc` files in `blocks/` that no block uses any more, and leaves them in place. |
+| `app config pull [--app ID] [--file PATH] [--yes]` | Writes the app's draft configuration to `tringify.app.json`, each block's source to `blocks/<key>.vasc`, its strings to `blocks/<key>/locales/<lang>.json` and each popup's schema to `embeds/<key>.vasc`. If the files exist and differ, shows the differences and asks first. Lists `.vasc` files in `blocks/` that no block uses any more, and leaves them in place. |
 | `app config check [--file PATH] [--oidc]` | Checks the app blocks, then has the Developer API check the file and the block sources it names exactly as a push would, without changing the draft. Prints each problem with the field it concerns, such as `server_events.attribution.cookies`. |
 | `app config push [--file PATH] [--yes] [--oidc]` | Runs `app config check` and pushes nothing if it finds a problem, then shows the fields that differ from the draft and, once you confirm (`--yes` skips the question), replaces the draft with the file and the block sources it names. Unknown fields are refused. The saved values are written back to the files when the platform normalizes them, for example sorting scopes. |
 | `app block check [--file PATH]` | Checks the app's blocks with the rules the platform applies when the configuration is pushed, and prints each problem as `FILE:LINE: message`. |

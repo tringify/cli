@@ -21,7 +21,7 @@ func (a *app) fetchConfig(ctx context.Context, api *devapi.Client, appID string)
 }
 
 func (a *app) appConfigPull(ctx context.Context, args []string) error {
-	fs := newFlags("app config pull [--app ID] [--file PATH]", "Write the app's draft configuration to "+appconfig.FileName+", with each app block's source in blocks/<key>.vasc beside it. If the files exist and differ, shows what would change and asks first.")
+	fs := newFlags("app config pull [--app ID] [--file PATH]", "Write the app's draft configuration to "+appconfig.FileName+", with each app block's source in blocks/<key>.vasc beside it and its strings in blocks/<key>/locales/<lang>.json. If the files exist and differ, shows what would change and asks first.")
 	appFlag := fs.String("app", "", "app ID (default: app_id in the file)")
 	file := fs.String("file", appconfig.FileName, "configuration file")
 	yes := fs.Bool("yes", false, "overwrite without asking")

@@ -129,6 +129,15 @@ func mapEntries(raw []byte, list string, change func(i int, block []field) ([]fi
 	return Format(object(top))
 }
 
+func fieldValue(block []field, name string) (json.RawMessage, bool) {
+	for _, f := range block {
+		if f.name == name {
+			return f.value, true
+		}
+	}
+	return nil, false
+}
+
 func stringField(block []field, name string) (string, bool) {
 	for _, f := range block {
 		if f.name == name {
@@ -154,9 +163,31 @@ type BlockFile struct {
 // source_file in place of source.
 func Split(raw []byte) ([]byte, []BlockFile, error) {
 	var files []BlockFile
-	out := raw
+	out, err := mapBlocks(raw, func(_ int, block []field) ([]field, error) {
+		key, _ := stringField(block, "key")
+		kept := block[:0]
+		for _, f := range block {
+			if f.name != "strings" {
+				kept = append(kept, f)
+				continue
+			}
+			if !blockKey.MatchString(key) || len(key) > 40 {
+				return nil, fmt.Errorf("block key %q cannot name a directory", key)
+			}
+			strs, err := splitBlockStrings(key, f.value)
+			if err != nil {
+				return nil, err
+			}
+			for _, s := range strs {
+				files = append(files, BlockFile{Key: key, Path: s.Path, Source: s.Data})
+			}
+		}
+		return kept, nil
+	})
+	if err != nil {
+		return nil, nil, err
+	}
 	for _, l := range sourceLists {
-		var err error
 		out, err = mapEntries(out, l.field, func(i int, block []field) ([]field, error) {
 			key, _ := stringField(block, "key")
 			source, ok := stringField(block, "source")
@@ -242,6 +273,19 @@ func Load(file string) (Document, []byte, []BlockFile, error) {
 				if block[j].name == "source_file" {
 					block[j] = field{"source", mustJSON(string(source))}
 				}
+			}
+			if l.field != BlocksField {
+				return block, nil
+			}
+			if _, ok := fieldValue(block, "strings"); ok {
+				return nil, fmt.Errorf("%s: %s keeps its strings in files; move \"strings\" to %s/<language>.json", file, label, StringsDir(key))
+			}
+			strs, err := loadBlockStrings(dir, file, label, key)
+			if err != nil {
+				return nil, err
+			}
+			if strs != nil {
+				block = append(block, field{"strings", mustJSON(strs)})
 			}
 			return block, nil
 		})
