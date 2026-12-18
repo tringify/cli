@@ -11,10 +11,11 @@ import (
 	"github.com/tringify/cli/internal/appconfig"
 )
 
-// App plans: what merchants choose between when they install the app, and
-// what each plan includes. A published plan is changed through a new draft
-// revision of it; submitting the draft sends it for review, and an approved
-// revision reaches the App Store with the app's next release.
+// The app's plan: what merchants pay for the app and what it includes. An app
+// has one plan. A published plan is changed through a new draft revision of
+// it; submitting the draft sends it for review, and an approved revision
+// replaces the published one and reaches the App Store with the app's next
+// release.
 
 type planRevision struct {
 	ID              string          `json:"id"`
@@ -24,11 +25,9 @@ type planRevision struct {
 	Description     string          `json:"description"`
 	Features        []string        `json:"features"`
 	BillingInterval string          `json:"billing_interval"`
-	TrialDays       int             `json:"trial_days"`
 	CommercialModel string          `json:"commercial_model"`
 	Status          string          `json:"status"`
 	StatusLabel     string          `json:"status_label"`
-	IsDefault       bool            `json:"is_default"`
 	UsageTerms      *planUsageTerms `json:"usage_terms,omitempty"`
 }
 
@@ -50,11 +49,11 @@ type planBundle struct {
 	Prices []planPrice    `json:"prices"`
 }
 
-func (a *app) appPlans(ctx context.Context, args []string) error {
-	fs := newFlags("app plans [--app ID] [--all]", "List the app's plans: each revision's name, status, price, usage terms and features. Retired revisions show with --all. Change one with `tringify app plan update REVISION_ID`.")
+func (a *app) appPlanShow(ctx context.Context, args []string) error {
+	fs := newFlags("app plan [--app ID] [--all]", "Show the app's plan: each revision's name, status, price, usage terms and features. Replaced revisions show with --all. Change it with `tringify app plan update REVISION_ID`.")
 	appFlag := fs.String("app", "", "app ID (default: app_id in "+appconfig.FileName+")")
 	file := fs.String("file", appconfig.FileName, "configuration file")
-	all := fs.Bool("all", false, "include retired revisions")
+	all := fs.Bool("all", false, "include replaced revisions")
 	if _, err := parse(fs, args); err != nil {
 		return err
 	}
@@ -67,7 +66,7 @@ func (a *app) appPlans(ctx context.Context, args []string) error {
 		return err
 	}
 	if len(bundle.Plans) == 0 {
-		a.println("This app has no plans.")
+		a.println("This app has no plan.")
 		return nil
 	}
 	for _, plan := range bundle.Plans {
@@ -116,15 +115,15 @@ func planBilling(plan planRevision, prices []planPrice) string {
 }
 
 func (a *app) appPlan(ctx context.Context, args []string) error {
-	if len(args) == 0 || args[0] != "update" {
-		return errors.New("usage: tringify app plan update REVISION_ID [flags]")
+	if len(args) > 0 && args[0] == "update" {
+		return a.appPlanUpdate(ctx, args[1:])
 	}
-	return a.appPlanUpdate(ctx, args[1:])
+	return a.appPlanShow(ctx, args)
 }
 
 func (a *app) appPlanUpdate(ctx context.Context, args []string) error {
 	fs := newFlags("app plan update REVISION_ID [--app ID] [--name N] [--description D] [--feature F]... [--usage-terms T] [--submit]",
-		"Change a plan's name, description, features or usage terms. Only the parts you pass change; passing --feature replaces all features, in the order given. A published plan gets a new draft revision with the change (stores already on the plan keep theirs); a draft is changed in place. --submit sends the draft for review. An approved plan reaches the App Store with the next `tringify app release` and `tringify app publish`.")
+		"Change the plan's name, description, features or usage terms. Only the parts you pass change; passing --feature replaces all features, in the order given. A published plan gets a new draft revision with the change, which replaces it once approved (stores already on the plan keep theirs); a draft is changed in place. --submit sends the draft for review. An approved plan reaches the App Store with the next `tringify app release` and `tringify app publish`.")
 	appFlag := fs.String("app", "", "app ID (default: app_id in "+appconfig.FileName+")")
 	file := fs.String("file", appconfig.FileName, "configuration file")
 	name := fs.String("name", "", "plan name")
@@ -156,7 +155,7 @@ func (a *app) appPlanUpdate(ctx context.Context, args []string) error {
 		}
 	}
 	if current == nil {
-		return fmt.Errorf("no plan revision %s on this app (list them with `tringify app plans`)", revisionID)
+		return fmt.Errorf("no plan revision %s on this app (list them with `tringify app plan`)", revisionID)
 	}
 	api, _, err := a.devAPI()
 	if err != nil {
@@ -196,8 +195,8 @@ func (a *app) appPlanUpdate(ctx context.Context, args []string) error {
 	}
 	body := map[string]any{
 		"name": draft.Name, "description": draft.Description, "features": draft.Features,
-		"billing_interval": draft.BillingInterval, "trial_days": draft.TrialDays,
-		"commercial_model": draft.CommercialModel, "is_default": draft.IsDefault, "prices": prices,
+		"billing_interval": draft.BillingInterval,
+		"commercial_model": draft.CommercialModel, "prices": prices,
 	}
 	if draft.UsageTerms != nil {
 		body["usage_terms"] = draft.UsageTerms
