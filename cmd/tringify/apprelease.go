@@ -403,20 +403,17 @@ type installLinkChoices struct {
 			ID    string `json:"id"`
 			Label string `json:"label"`
 		} `json:"link_expiries"`
-		DefaultExpiry  string `json:"default_link_expiry"`
-		DefaultMaxUses int    `json:"default_link_max_uses"`
+		DefaultExpiry string `json:"default_link_expiry"`
 	} `json:"install_lifecycle_registry"`
-	MaxUsesMax int `json:"install_token_max_uses_max"`
 }
 
 func (a *app) appInstallLink(ctx context.Context, args []string) error {
-	fs := newFlags("app install-link --store DOMAIN [--draft] [--expires CHOICE] [--uses N]", "Create a link that installs the app on one store, named by its domain. A private app installs its current draft. A marketplace app installs its published version, or with --draft its current draft, which only development and transfer stores of your organization can install. Without --expires and --uses the link gets the Developer Portal's defaults.")
+	fs := newFlags("app install-link --store DOMAIN [--draft] [--expires CHOICE]", "Create a link that installs the app once on one store, named by its domain. A private app installs its current draft. A marketplace app installs its published version, or with --draft its current draft, which only development and transfer stores of your organization can install. Without --expires the link gets the Developer Portal's default.")
 	appFlag := fs.String("app", "", "app ID (default: app_id in "+appconfig.FileName+")")
 	file := fs.String("file", appconfig.FileName, "configuration file")
 	store := fs.String("store", "", "the store the link installs on: its .mytringify.com domain or a domain connected to it (required)")
 	draft := fs.Bool("draft", false, "marketplace apps: install the current draft instead of the published version")
 	expires := fs.String("expires", "", "how long the link works, for example 7d or never; a value the API does not offer is refused with the list of choices")
-	uses := fs.Int("uses", -1, "how many installs the link allows; 0 for unlimited")
 	if _, err := parse(fs, args); err != nil {
 		return err
 	}
@@ -448,13 +445,6 @@ func (a *app) appInstallLink(ctx context.Context, args []string) error {
 	if !known {
 		return fmt.Errorf("--expires must be one of: %s", strings.Join(offered, ", "))
 	}
-	maxUses := *uses
-	if maxUses < 0 {
-		maxUses = choices.Registry.DefaultMaxUses
-	}
-	if maxUses > choices.MaxUsesMax {
-		return fmt.Errorf("--uses can be at most %d, or 0 for unlimited", choices.MaxUsesMax)
-	}
 	distribution, err := a.appDistribution(ctx, api, appID)
 	if err != nil {
 		return err
@@ -464,9 +454,6 @@ func (a *app) appInstallLink(ctx context.Context, args []string) error {
 		mode = "development_release"
 	}
 	body := map[string]any{"release_mode": mode, "expires_in": expiry, "store_domain": *store}
-	if maxUses > 0 {
-		body["max_uses"] = maxUses
-	}
 	var link struct {
 		InstallURL string `json:"install_url"`
 	}
