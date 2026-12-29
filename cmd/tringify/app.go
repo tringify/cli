@@ -67,6 +67,10 @@ func (a *app) appCommand(ctx context.Context, args []string) error {
 		return a.appVersions(ctx, args[1:])
 	case "publish":
 		return a.appPublish(ctx, args[1:])
+	case "unlist":
+		return a.appSetListed(ctx, args[1:], false)
+	case "relist":
+		return a.appSetListed(ctx, args[1:], true)
 	case "webhook":
 		if len(args) > 1 {
 			switch args[1] {

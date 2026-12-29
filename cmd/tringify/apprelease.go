@@ -519,3 +519,34 @@ func (a *app) appConnectLink(ctx context.Context, args []string) error {
 	a.println(link.String())
 	return nil
 }
+
+// appSetListed takes a published app out of the App Store, or lists it again.
+func (a *app) appSetListed(ctx context.Context, args []string, listed bool) error {
+	name, summary := "unlist", "Take a published app out of the App Store. New stores can't find or install it there; stores that have it keep using it and get its updates, and you can still add a store with `tringify app install-link`. Publishing a new version doesn't list it again: run `tringify app relist`. To stop an app for good, use `tringify app retire`."
+	if listed {
+		name, summary = "relist", "List an app you unlisted in the App Store again. It shows the published version, without a new review."
+	}
+	fs := newFlags("app "+name+" [--app ID]", summary)
+	appFlag := fs.String("app", "", "app ID (default: app_id in "+appconfig.FileName+")")
+	file := fs.String("file", appconfig.FileName, "configuration file")
+	if _, err := parse(fs, args); err != nil {
+		return err
+	}
+	appID, err := appTarget(*appFlag, *file)
+	if err != nil {
+		return err
+	}
+	api, _, err := a.devAPI()
+	if err != nil {
+		return err
+	}
+	if err := api.Do(ctx, http.MethodPost, "/apps/"+url.PathEscape(appID)+"/"+name, nil, nil); err != nil {
+		return appAccess(err)
+	}
+	if listed {
+		a.println("The app is back in the App Store.")
+	} else {
+		a.println("The app is out of the App Store. Stores that have it keep it; `tringify app relist` lists it again.")
+	}
+	return nil
+}

@@ -83,6 +83,8 @@ var commandGroups = []commandGroup{
 		{"app api push", "Save api/*.md as the draft API reference (--submit to send it for review)"},
 		{"app api status", "Show the API reference's draft, review and published version"},
 		{"app publish VERSION", "Publish an approved version"},
+		{"app unlist", "Take a published app out of the App Store; stores that have it keep it"},
+		{"app relist", "List an unlisted app in the App Store again"},
 		{"app webhook test", "Send a test webhook to the app's webhook URL"},
 		{"app webhook rotate-key", "Issue a new webhook signing secret; requests are also signed with the previous one for 72 hours"},
 		{"app webhook finish-rotation", "Stop signing requests with the previous webhook signing secret now"},
