@@ -2,11 +2,13 @@ package main
 
 import (
 	"context"
+	"crypto/rand"
 	"errors"
 	"fmt"
 	"net/http"
 	"net/url"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -461,5 +463,59 @@ func (a *app) appInstallLink(ctx context.Context, args []string) error {
 		return appAccess(err)
 	}
 	a.println(link.InstallURL)
+	return nil
+}
+
+// appConnectLink prints the link a company's own site sends a merchant to:
+// they sign in, pick a store, approve, and come back with a code and the state.
+func (a *app) appConnectLink(ctx context.Context, args []string) error {
+	fs := newFlags("app connect-link [--redirect-uri URI] [--state VALUE]", "Print the link your own site sends merchants to, to connect a store. The merchant signs in to Tringify, picks a store and approves, installing the app if the store doesn't have it, and comes back to the redirect URI with a one-time code and the state. Your site makes a new random state for each merchant and checks that it comes back; without --state the link gets a random one, for a test. A private app's link works on stores that already have the app.")
+	appFlag := fs.String("app", "", "app ID (default: app_id in "+appconfig.FileName+")")
+	file := fs.String("file", appconfig.FileName, "configuration file")
+	redirect := fs.String("redirect-uri", "", "one of the app's redirect URIs (default: the first)")
+	state := fs.String("state", "", "the value that comes back with the merchant, up to 512 characters (default: a random one)")
+	if _, err := parse(fs, args); err != nil {
+		return err
+	}
+	if len(*state) > 512 {
+		return errors.New("--state can be at most 512 characters")
+	}
+	appID, err := appTarget(*appFlag, *file)
+	if err != nil {
+		return err
+	}
+	api, _, err := a.devAPI()
+	if err != nil {
+		return err
+	}
+	var details struct {
+		ConnectURL   string   `json:"connect_url"`
+		RedirectURIs []string `json:"redirect_uris"`
+	}
+	if err := api.Do(ctx, http.MethodGet, "/apps/"+url.PathEscape(appID), nil, &details); err != nil {
+		return appAccess(err)
+	}
+	if details.ConnectURL == "" || len(details.RedirectURIs) == 0 {
+		return errors.New("the app has no redirect URI to come back to. Add one to redirect_uris in " + appconfig.FileName + " and run `tringify app config push`")
+	}
+	target := *redirect
+	if target == "" {
+		target = details.RedirectURIs[0]
+	}
+	if !slices.Contains(details.RedirectURIs, target) {
+		return fmt.Errorf("--redirect-uri must be one of the app's redirect URIs: %s", strings.Join(details.RedirectURIs, ", "))
+	}
+	if *state == "" {
+		*state = rand.Text()
+	}
+	link, err := url.Parse(details.ConnectURL)
+	if err != nil {
+		return err
+	}
+	query := link.Query()
+	query.Set("redirect_uri", target)
+	query.Set("state", *state)
+	link.RawQuery = query.Encode()
+	a.println(link.String())
 	return nil
 }

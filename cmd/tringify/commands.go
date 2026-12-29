@@ -67,6 +67,7 @@ var commandGroups = []commandGroup{
 		{"app block context", "Print the sample data each app block receives on a page"},
 		{"app block preview", "Preview the app's blocks inside a theme, as a store renders them"},
 		{"app install-link", "Create a link that installs the app on a store"},
+		{"app connect-link", "Print the link your own site sends merchants to, to connect a store"},
 		{"app release", "Release the draft as a new version (--bump, or --version X.Y.Z)"},
 		{"app versions", "List the app's versions"},
 		{"app listing show", "Show the app's App Store listing"},
