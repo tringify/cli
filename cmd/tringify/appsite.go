@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -103,9 +105,60 @@ var siteKindNames = map[string]string{"privacy": "privacy policy", "terms": "ter
 // the API reference) rather than one markdown file.
 func sitePaged(kind string) bool { return kind == "docs" || kind == "api" }
 
-func (a *app) fetchSite(ctx context.Context, appID string) (*appSite, error) {
+// Compare the same locale JSON as the service. The server still validates
+// drafts and checks the exact saved digest at submission under its lock.
+func siteContentDigest(locale string, content siteLocale) string {
+	normalize := func(text string) string {
+		text = strings.ReplaceAll(text, "\r\n", "\n")
+		text = strings.ReplaceAll(text, "\r", "\n")
+		return strings.TrimSpace(strings.ReplaceAll(text, "\x00", ""))
+	}
+	content.BodyMarkdown = normalize(content.BodyMarkdown)
+	content.Pages = append([]sitePage(nil), content.Pages...)
+	for i := range content.Pages {
+		page := &content.Pages[i]
+		page.Slug = strings.TrimSpace(page.Slug)
+		page.Title = strings.TrimSpace(page.Title)
+		page.BodyMarkdown = normalize(page.BodyMarkdown)
+	}
+	raw, _ := json.Marshal(map[string]siteLocale{locale: content})
+	return fmt.Sprintf("%x", sha256.Sum256(raw))
+}
+
+// Only an explicit draft save can replace work while a different
+// submission is under review. A matching publication needs no write.
+func (a *app) siteUpToDate(digest string, draft, submitted, published *siteRevision, submit bool) (bool, error) {
+	if !submit {
+		if draft != nil && draft.ContentSHA256 == digest {
+			a.println("The saved draft is already up to date.")
+			return true, nil
+		}
+		return false, nil
+	}
+	if submitted != nil {
+		if submitted.ContentSHA256 == digest {
+			a.println("This version is already in review.")
+			return true, nil
+		}
+		return false, errors.New("a different version is in review. Wait for the review or withdraw it before submitting")
+	}
+	if published != nil && published.ContentSHA256 == digest {
+		a.printf("Published version %s is already up to date.\n", versionLabel(published))
+		if draft != nil && draft.ContentSHA256 != digest {
+			a.println("The separate draft is unchanged.")
+		}
+		return true, nil
+	}
+	return false, nil
+}
+
+func (a *app) fetchSite(ctx context.Context, appID string, summary bool) (*appSite, error) {
+	path := "/apps/" + url.PathEscape(appID) + "/site"
+	if summary {
+		path += "?view=summary"
+	}
 	var site appSite
-	if err := a.mustDevAPIDo(ctx, http.MethodGet, "/apps/"+url.PathEscape(appID)+"/site", nil, &site); err != nil {
+	if err := a.mustDevAPIDo(ctx, http.MethodGet, path, nil, &site); err != nil {
 		return nil, err
 	}
 	return &site, nil
@@ -155,7 +208,7 @@ func (a *app) appSitePush(ctx context.Context, kind string, args []string) error
 		return err
 	}
 	a.appPublishTarget(appID)
-	site, err := a.fetchSite(ctx, appID)
+	site, err := a.fetchSite(ctx, appID, true)
 	if err != nil {
 		return err
 	}
@@ -191,21 +244,28 @@ func (a *app) appSitePush(ctx context.Context, kind string, args []string) error
 	}
 
 	base := "/apps/" + url.PathEscape(appID) + "/site/" + kind
-	var doc siteDocument
-	body := map[string]any{"locales": map[string]siteLocale{limits.RequiredLocale: content}}
-	if err := a.mustDevAPIDo(ctx, http.MethodPut, base+"/draft", body, &doc); err != nil {
+	doc := site.Documents[kind]
+	digest := siteContentDigest(limits.RequiredLocale, content)
+	if done, err := a.siteUpToDate(digest, doc.Draft, doc.Submitted, doc.Published, *submit); done || err != nil {
 		return err
 	}
-	if doc.Draft == nil {
-		return errors.New("the Developer API saved the draft but did not return it")
+	if doc.Draft == nil || doc.Draft.ContentSHA256 != digest {
+		body := map[string]any{"locales": map[string]siteLocale{limits.RequiredLocale: content}}
+		doc = siteDocument{}
+		if err := a.mustDevAPIDo(ctx, http.MethodPut, base+"/draft?view=summary", body, &doc); err != nil {
+			return err
+		}
+		if doc.Draft == nil || doc.Draft.ContentSHA256 != digest {
+			return errors.New("the saved draft differs from the local document. Check the draft before submitting")
+		}
+		a.printf("Saved the draft of the %s.\n", strings.ToLower(doc.Title))
 	}
-	a.printf("Saved the draft of the %s.\n", strings.ToLower(doc.Title))
 	if !*submit {
 		a.printf("Submit it for review: tringify app %s push --submit%s\n", kind, appArg(*appFlag, appID))
 		return nil
 	}
 	draftID := doc.Draft.ID
-	if err := a.mustDevAPIDo(ctx, http.MethodPost, base+"/submit", map[string]any{"expected_sha256": doc.Draft.ContentSHA256}, &doc); err != nil {
+	if err := a.mustDevAPIDo(ctx, http.MethodPost, base+"/submit?view=summary", map[string]any{"expected_sha256": digest}, &doc); err != nil {
 		return err
 	}
 	if doc.Published != nil && doc.Published.ID == draftID {
@@ -365,7 +425,7 @@ func (a *app) appSiteStatus(ctx context.Context, kind string, args []string) err
 		return err
 	}
 	a.appPublishTarget(appID)
-	site, err := a.fetchSite(ctx, appID)
+	site, err := a.fetchSite(ctx, appID, false)
 	if err != nil {
 		return err
 	}

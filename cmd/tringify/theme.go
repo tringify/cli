@@ -472,10 +472,16 @@ func (a *app) themePublish(ctx context.Context, args []string) error {
 	if err := upload.Put(ctx, &http.Client{Timeout: 10 * time.Minute}, grant, bundle); err != nil {
 		return err
 	}
-	if err := api.Do(ctx, http.MethodPost, "/org/themes/upload/finalize", map[string]any{"intent_id": grant.IntentID}, nil); err != nil {
+	var finalized upload.Status
+	if err := api.Do(ctx, http.MethodPost, "/org/themes/upload/finalize", map[string]any{"intent_id": grant.IntentID}, &finalized); err != nil {
 		return err
 	}
+	first := finalized.Status != "" && (finalized.Status != "ready" || (finalized.Artifact != nil && finalized.Artifact.UploadID != ""))
 	uploadID, err := upload.Wait(ctx, func(ctx context.Context) (*upload.Status, error) {
+		if first {
+			first = false
+			return &finalized, nil
+		}
 		var s upload.Status
 		return &s, api.Do(ctx, http.MethodPost, "/org/themes/upload/status", map[string]any{"intent_id": grant.IntentID}, &s)
 	})

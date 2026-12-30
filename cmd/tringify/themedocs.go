@@ -52,7 +52,7 @@ func (a *app) themeDocs(ctx context.Context, args []string) error {
 	}
 	base := "/org/themes/" + url.PathEscape(listingID) + "/docs"
 	var site themeSite
-	if err := a.mustDevAPIDo(ctx, http.MethodGet, base, nil, &site); err != nil {
+	if err := a.mustDevAPIDo(ctx, http.MethodGet, base+"?view=summary", nil, &site); err != nil {
 		return err
 	}
 	pages, err := readDocsPages(dir, site.Limits)
@@ -62,19 +62,31 @@ func (a *app) themeDocs(ctx context.Context, args []string) error {
 	for _, p := range pages {
 		a.warnImages(filepath.Join(dir, p.Slug+".md"), p.BodyMarkdown, site.Limits.ImageHosts)
 	}
-	body := map[string]any{"locales": map[string]any{site.Limits.RequiredLocale: map[string]any{"pages": pages}}}
-	if err := a.mustDevAPIDo(ctx, http.MethodPut, base+"/draft", body, &site); err != nil {
+	locale := site.Limits.RequiredLocale
+	if locale == "" {
+		return errors.New("the Developer API did not provide the document language")
+	}
+	content := siteLocale{Pages: pages}
+	digest := siteContentDigest(locale, content)
+	if done, err := a.siteUpToDate(digest, site.Draft, site.Submitted, site.Published, !*draftOnly); done || err != nil {
 		return err
 	}
-	if site.Draft == nil {
-		return errors.New("the draft was not saved")
+	if site.Draft == nil || site.Draft.ContentSHA256 != digest {
+		body := map[string]any{"locales": map[string]siteLocale{locale: content}}
+		site = themeSite{}
+		if err := a.mustDevAPIDo(ctx, http.MethodPut, base+"/draft?view=summary", body, &site); err != nil {
+			return err
+		}
+		if site.Draft == nil || site.Draft.ContentSHA256 != digest {
+			return errors.New("the saved draft differs from the local document. Check the draft before submitting")
+		}
+		a.printf("Saved the draft with %d pages.\n", len(pages))
 	}
-	a.printf("Saved the draft: %d pages.\n", len(pages))
 	if *draftOnly {
 		return nil
 	}
 	draftID := site.Draft.ID
-	if err := a.mustDevAPIDo(ctx, http.MethodPost, base+"/submit", map[string]any{"expected_sha256": site.Draft.ContentSHA256}, &site); err != nil {
+	if err := a.mustDevAPIDo(ctx, http.MethodPost, base+"/submit?view=summary", map[string]any{"expected_sha256": digest}, &site); err != nil {
 		return err
 	}
 	if site.Published != nil && site.Published.ID == draftID {
