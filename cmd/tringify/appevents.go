@@ -10,8 +10,8 @@ import (
 
 // appEvents lists what server_events in tringify.app.json can name: the
 // events and their payload fields, consent purposes, page context, extra
-// identifiers and traffic surfaces. It reads the same registry the Developer
-// Portal's Event Delivery page reads, so the list is never kept here.
+// identifiers and traffic surfaces. It reads the platform's registry, so
+// the list is never kept here.
 func (a *app) appEvents(ctx context.Context, args []string) error {
 	fs := newFlags("app events [--event TYPE] [--json]",
 		"List what server_events in tringify.app.json can declare: event types (event_types) with their payload fields (payload_projection), consent purposes (consent_purposes), page context (context_fields), extra identifiers (envelope_fields) and traffic surfaces (surfaces). --event shows one event's payload fields with their descriptions.")

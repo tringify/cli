@@ -38,7 +38,7 @@ func (a *app) appLanguages(ctx context.Context, args []string) error {
 
 // appScopes lists the values of store_scopes in tringify.app.json, the
 // Store API permissions merchants approve, read from the same public API the
-// Developer Portal's Permissions page reads.
+// platform checks app permissions with.
 func (a *app) appScopes(ctx context.Context, args []string) error {
 	fs := newFlags("app scopes [--json]",
 		"List the Store API permissions an app can ask for: the values of store_scopes in tringify.app.json, by group. Merchants approve the list when they install the app.")
