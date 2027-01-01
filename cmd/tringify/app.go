@@ -80,9 +80,11 @@ func (a *app) appCommand(ctx context.Context, args []string) error {
 				return a.appWebhookRotateKey(ctx, args[2:])
 			case "finish-rotation":
 				return a.appWebhookFinishRotation(ctx, args[2:])
+			case "send-again":
+				return a.appWebhookSendAgain(ctx, args[2:])
 			}
 		}
-		return errors.New("usage: tringify app webhook test|rotate-key|finish-rotation")
+		return errors.New("usage: tringify app webhook test|rotate-key|finish-rotation|send-again")
 	case "secret":
 		if len(args) > 1 {
 			switch args[1] {

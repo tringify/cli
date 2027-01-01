@@ -80,6 +80,7 @@ func (a *app) appDeliveries(ctx context.Context, args []string) error {
 			StoreID      string    `json:"store_id"`
 			StoreName    string    `json:"store_name"`
 			EventType    string    `json:"event_type"`
+			EventCount   int       `json:"event_count"`
 			StatusLabel  string    `json:"status_label"`
 			Attempts     int       `json:"attempts"`
 			ResponseCode *int      `json:"last_response_code"`
@@ -114,12 +115,70 @@ func (a *app) appDeliveries(ctx context.Context, args []string) error {
 		if store == "" {
 			store = d.StoreID
 		}
+		events := d.EventType
+		if d.EventCount > 1 {
+			events = fmt.Sprintf("%s +%d more", d.EventType, d.EventCount-1)
+		}
 		a.printf("%s  %s  %-28s %-10s %d attempt(s)  %s  %s\n", d.CreatedAt.UTC().Format("2006-01-02 15:04 UTC"), d.DeliveryID,
-			d.EventType, d.StatusLabel, d.Attempts, store, answer.String())
+			events, d.StatusLabel, d.Attempts, store, answer.String())
 	}
 	if page.NextCursor != "" {
 		a.printf("More deliveries: add --cursor %s\n", page.NextCursor)
 	}
+	return nil
+}
+
+// appWebhookSendAgain sends the app one store's data events again from a
+// time. The request goes to the store's region, read from the store's newest
+// data delivery.
+func (a *app) appWebhookSendAgain(ctx context.Context, args []string) error {
+	fs := newFlags("app webhook send-again --store STORE_ID --from TIME",
+		"Send the app one store's data events again, from a time in the last 7 days (RFC 3339, such as 2027-01-01T09:00:00Z). Every event the app takes from then on goes out again, in new deliveries, with its original event ID.")
+	appFlag := fs.String("app", "", "app ID (default: app_id in "+appconfig.FileName+")")
+	file := fs.String("file", appconfig.FileName, "configuration file")
+	store := fs.String("store", "", "the store's ID")
+	from := fs.String("from", "", "the time to send again from, RFC 3339")
+	if _, err := parse(fs, args); err != nil {
+		return err
+	}
+	if *store == "" || *from == "" {
+		return errors.New("--store and --from are required")
+	}
+	if _, err := time.Parse(time.RFC3339, *from); err != nil {
+		return errors.New("--from must be RFC 3339, such as 2027-01-01T09:00:00Z")
+	}
+	appID, err := appTarget(*appFlag, *file)
+	if err != nil {
+		return err
+	}
+	api, _, err := a.devAPI()
+	if err != nil {
+		return err
+	}
+	var page struct {
+		Items []struct {
+			StoreID string `json:"store_id"`
+			Region  struct {
+				Stamp string `json:"stamp"`
+			} `json:"region"`
+		} `json:"items"`
+	}
+	query := url.Values{"store": {*store}, "limit": {"1"}}
+	if err := api.Do(ctx, http.MethodGet, "/apps/"+url.PathEscape(appID)+"/webhooks/data-deliveries?"+query.Encode(), nil, &page); err != nil {
+		return appAccess(err)
+	}
+	if len(page.Items) == 0 || page.Items[0].StoreID != *store {
+		return errors.New("no data delivery to that store in the last 30 days: check the store ID")
+	}
+	var answer struct {
+		Message string `json:"message"`
+	}
+	body := map[string]string{"store_id": *store, "from": *from}
+	path := "/apps/" + url.PathEscape(appID) + "/webhooks/data-deliveries/send-again?region=" + url.QueryEscape(page.Items[0].Region.Stamp)
+	if err := api.Do(ctx, http.MethodPost, path, body, &answer); err != nil {
+		return appAccess(err)
+	}
+	a.println("The store's events from " + *from + " are being sent again.")
 	return nil
 }
 
