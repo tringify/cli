@@ -199,8 +199,8 @@ func canonical(raw json.RawMessage) string {
 // summary is a one-line rendering of a value, shortened when long.
 func summary(raw json.RawMessage) string {
 	s := canonical(raw)
-	if len(s) > 72 {
-		s = s[:69] + "..."
+	if r := []rune(s); len(r) > 72 {
+		s = string(r[:69]) + "..."
 	}
 	return strings.TrimSpace(s)
 }

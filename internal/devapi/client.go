@@ -203,8 +203,8 @@ func apiError(status int, raw []byte) *Error {
 	// as the start of its text, so the failure can still be reported.
 	if e.Message == "" && e.Code == "" {
 		text := strings.Join(strings.Fields(string(raw)), " ")
-		if len(text) > 200 {
-			text = text[:200] + "..."
+		if r := []rune(text); len(r) > 200 {
+			text = string(r[:200]) + "..."
 		}
 		if text != "" {
 			e.Message = fmt.Sprintf("request failed (HTTP %d): %s", status, text)
