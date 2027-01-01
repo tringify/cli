@@ -182,10 +182,10 @@ func (a *app) themeContract(ctx context.Context, args []string) error {
 }
 
 func (a *app) themeContext(ctx context.Context, args []string) error {
-	fs := newFlags("theme context [DIR] [--page PAGE] [--state STATE] [--entity HANDLE] [--preset NAME]", "Print the exact sample data (CTX) the preview gives one page.")
+	fs := newFlags("theme context [DIR] [--page PAGE] [--state STATE] [--entity SLUG] [--preset NAME]", "Print the exact sample data (CTX) the preview gives one page.")
 	page := fs.String("page", "home", "template page type")
 	state := fs.String("state", "", "gate page state: default, ok, invalid_email, consent_required, required, incorrect, retry_later or unavailable")
-	entity := fs.String("entity", "", "product, collection, article, or page handle (default: the first in the demo pack)")
+	entity := fs.String("entity", "", "product, collection, article, or page slug (default: the first in the demo pack)")
 	preset := fs.String("preset", "", "theme style preset name")
 	renderer := fs.String("renderer", "", rendererHelp)
 	checker := fs.String("checker", "", checkerHelp)

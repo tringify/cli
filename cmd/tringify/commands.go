@@ -54,7 +54,7 @@ var commandGroups = []commandGroup{
 	}},
 	{Title: "Apps", Commands: []commandEntry{
 		{"app list", "List your organization's apps"},
-		{"app create", "Create an app (choose its handle with --handle)"},
+		{"app create", "Create an app (choose its slug with --slug)"},
 		{"app categories", "List the subcategory IDs for app create and app listing update"},
 		{"app scopes", "List the Store API permissions for store_scopes in tringify.app.json"},
 		{"app events", "List the events, payload fields and options for server_events in tringify.app.json"},

@@ -186,10 +186,10 @@ func (l *stringList) Set(v string) error { *l = append(*l, v); return nil }
 // appCreate creates an app. Its client secret is issued once, in this
 // command's output; nothing can read it again later.
 func (a *app) appCreate(ctx context.Context, args []string) error {
-	fs := newFlags("app create --name NAME [--handle HANDLE] --type standard|sales_channel --distribution private|marketplace [--subcategory ID] [--json]",
-		"Create an app in your organization. Its handle, the unique name in its App Store address and its project directory, is made from the name unless you choose one with --handle; it cannot change later. A sales channel app needs a subcategory, which sets its channel type (list them with `tringify app categories --type sales_channel`); its category follows from the subcategory. Run `tringify app init --app ID` next to start a project for it.")
+	fs := newFlags("app create --name NAME [--slug SLUG] --type standard|sales_channel --distribution private|marketplace [--subcategory ID] [--json]",
+		"Create an app in your organization. Its slug, the unique name in its App Store address and its project directory, is made from the name unless you choose one with --slug; it cannot change later. A sales channel app needs a subcategory, which sets its channel type (list them with `tringify app categories --type sales_channel`); its category follows from the subcategory. Run `tringify app init --app ID` next to start a project for it.")
 	name := fs.String("name", "", "app name")
-	handle := fs.String("handle", "", "the app's handle: lowercase letters, numbers and hyphens (default: made from the name)")
+	slug := fs.String("slug", "", "the app's slug: lowercase letters, numbers and hyphens (default: made from the name)")
 	appType := fs.String("type", "", "standard or sales_channel")
 	distribution := fs.String("distribution", "", "private (install links) or marketplace (App Store listing)")
 	subcategory := fs.String("subcategory", "", "subcategory ID, which sets a sales channel's channel type (see `tringify app categories`)")
@@ -198,8 +198,8 @@ func (a *app) appCreate(ctx context.Context, args []string) error {
 		return err
 	}
 	body := map[string]any{"name": *name, "app_type": *appType, "distribution": *distribution}
-	if *handle != "" {
-		body["slug"] = *handle
+	if *slug != "" {
+		body["slug"] = *slug
 	}
 	if *subcategory != "" {
 		category, err := a.subcategoryCategory(ctx, *subcategory)
@@ -212,19 +212,19 @@ func (a *app) appCreate(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
-	// Check the handle first, so a taken or malformed one is reported with
+	// Check the slug first, so a taken or malformed one is reported with
 	// the way out instead of a refused create.
 	var check struct {
-		Handle    string `json:"handle"`
+		Slug    string `json:"slug"`
 		Available bool   `json:"available"`
 		Message   string `json:"message"`
 	}
-	query := url.Values{"name": {*name}, "handle": {*handle}}
-	if err := api.Do(ctx, http.MethodGet, "/apps/handle-check?"+query.Encode(), nil, &check); err != nil {
+	query := url.Values{"name": {*name}, "slug": {*slug}}
+	if err := api.Do(ctx, http.MethodGet, "/apps/slug-check?"+query.Encode(), nil, &check); err != nil {
 		return appAccess(err)
 	}
 	if !check.Available {
-		return fmt.Errorf("%s Set the handle with --handle", check.Message)
+		return fmt.Errorf("%s Set the slug with --slug", check.Message)
 	}
 	return a.createApp(ctx, api, body, *asJSON)
 }
@@ -252,7 +252,7 @@ func (a *app) createApp(ctx context.Context, api *devapi.Client, body map[string
 	}
 	a.printf("Created %s\n\n", created.App.Name)
 	a.printf("App ID:         %s\n", created.App.ID)
-	a.printf("Handle:         %s\n", created.App.Slug)
+	a.printf("Slug:           %s\n", created.App.Slug)
 	a.printf("Client ID:      %s\n", created.Secrets.ClientID)
 	a.printf("Client secret:  %s\n\n", created.Secrets.ClientSecret)
 	a.println("Store the client secret now. It is shown only once; to issue a new one, run tringify app secret rotate.")
